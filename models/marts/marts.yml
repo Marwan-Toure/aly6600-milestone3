@@ -1,0 +1,68 @@
+version: 2
+
+models:
+  - name: dim_customer
+    description: >
+      One row per customer version: 200 rows now, 201 after Jack moves in
+      Phase 7. Built from snap_customers, with the Type 2 columns
+      effective_date, expiration_date and is_current.
+    columns:
+      - name: customer_key
+        description: >
+          customer_key is the key every fact row joins on. If it were
+          duplicated, each of that customer's lines would join twice and their
+          line_amount would double. If it were empty, fact rows would have no
+          version to point to.
+        tests:
+          - unique
+          - not_null
+      - name: is_current
+        description: >
+          is_current must be Y or N. Current-state reports, such as where
+          customers live now, filter on is_current = 'Y'. If another value
+          appeared, that customer would silently disappear from those reports.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Y', 'N']
+
+  - name: fct_order_lines
+    description: >
+      One row per menu item line on a customer order (5,008 rows).
+    columns:
+      - name: customer_key
+        description: >
+          customer_key is found by matching the order date to the customer
+          version whose effective_date and expiration_date contain it. If
+          versions started at the signup date, the 7 orders placed before
+          signup would get no customer, so their key would be NULL and their
+          revenue would vanish from customer and city reports. The
+          relationships test makes sure every key exists in dim_customer;
+          otherwise report joins would drop the line.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: menu_item_key
+        description: >
+          If an item had no match in dim_menu_item, its revenue would fall out
+          of revenue-by-category reports (Milestone 2, Query 5 and
+          Comparison 2).
+        tests:
+          - not_null
+
+  - name: fct_orders
+    description: >
+      One row per customer order (2,600 rows). Tip lives here because it is
+      recorded once per order: at line grain it sums to $11,233 instead of
+      $5,831.50.
+    columns:
+      - name: order_id
+        description: >
+          order_id must be unique. If an order's values differed between its
+          lines, the GROUP BY in int_orders would split it into two rows, so
+          its tip would be counted twice and the order count inflated.
+        tests:
+          - unique

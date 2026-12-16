@@ -1,4 +1,3 @@
--- Every customer must have exactly one current version (row 11).
 SELECT
   customer_id,
   SUM(CASE WHEN is_current = 'Y' THEN 1 ELSE 0 END) AS current_versions

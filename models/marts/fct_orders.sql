@@ -29,8 +29,10 @@ LEFT JOIN {{ ref('dim_date') }} AS d
 LEFT JOIN {{ ref('dim_customer') }} AS c
   ON o.customer_id = c.customer_id
   AND DATE(o.order_datetime) BETWEEN c.effective_date AND c.expiration_date
+-- Point-in-time join: the restaurant version valid on the order date
 LEFT JOIN {{ ref('dim_restaurant') }} AS r
   ON o.restaurant_id = r.restaurant_id
+  AND DATE(o.order_datetime) BETWEEN r.effective_date AND r.expiration_date
 LEFT JOIN {{ ref('dim_driver') }} AS dr
   ON o.driver_id = dr.driver_id
 LEFT JOIN {{ ref('dim_order_profile') }} AS op

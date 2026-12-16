@@ -3,9 +3,11 @@ version: 2
 models:
   - name: dim_customer
     description: >
-      One row per customer version: 200 rows now, 201 after Jack moves in
-      Phase 7. Built from snap_customers, with the Type 2 columns
-      effective_date, expiration_date and is_current.
+      One row per customer version: 201 rows (200 customers, plus a second
+      version for customer 5 after the move to Denver). Built from
+      snap_customers, with the Type 2 columns effective_date,
+      expiration_date and is_current. Names and email (Type 1) come from
+      stg_customers.
     columns:
       - name: customer_key
         description: >
@@ -25,6 +27,22 @@ models:
           - accepted_values:
               arguments:
                 values: ['Y', 'N']
+
+  - name: dim_restaurant
+    description: >
+      One row per restaurant version (42 rows until a commission rate
+      changes). commission_rate is Type 2; the other attributes are Type 1
+      and come from stg_restaurants.
+    columns:
+      - name: restaurant_key
+        description: >
+          restaurant_key is the key both fact tables join on. If it were
+          duplicated, each of that restaurant's lines would join twice and its
+          revenue and commission would double. If it were empty, fact rows
+          would have no restaurant version to point to.
+        tests:
+          - unique
+          - not_null
 
   - name: fct_order_lines
     description: >
@@ -52,6 +70,33 @@ models:
           Comparison 2).
         tests:
           - not_null
+      - name: date_key
+        description: >
+          If the order date had no match in dim_date, the line would drop out
+          of monthly revenue (Milestone 3, Q1).
+        tests:
+          - not_null
+      - name: restaurant_key
+        description: >
+          If no restaurant version covered the order date, the line would drop
+          out of cuisine and restaurant reports (Milestone 3, Q2), and
+          commission_amount would be NULL, because the rate comes from this
+          join.
+        tests:
+          - not_null
+      - name: driver_key
+        description: >
+          If the driver had no match in dim_driver, the line would drop out of
+          driver reports.
+        tests:
+          - not_null
+      - name: order_profile_key
+        description: >
+          If payment method and status had no match in dim_order_profile, the
+          line would disappear from every 'Delivered' filter, so trusted
+          revenue would be understated.
+        tests:
+          - not_null
 
   - name: fct_orders
     description: >
@@ -66,3 +111,10 @@ models:
           its tip would be counted twice and the order count inflated.
         tests:
           - unique
+      - name: restaurant_key
+        description: >
+          If no restaurant version covered the order date, the order would
+          drop out of restaurant reports and its tip would be missing from
+          tip-by-restaurant totals.
+        tests:
+          - not_null

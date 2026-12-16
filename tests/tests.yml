@@ -1,0 +1,18 @@
+version: 2
+
+data_tests:
+  - name: assert_net_line_amount_not_negative
+    description: >
+      A discount can never be larger than its line. If this fails,
+      net_line_amount goes negative and that restaurant's net revenue
+      is understated.
+  - name: assert_one_current_version_per_customer
+    description: >
+      Every customer must have exactly one current version. If a customer
+      had two, the BETWEEN join in fct_order_lines would match each of their
+      orders twice and double their revenue.
+  - name: assert_one_current_version_per_restaurant
+    description: >
+      Every restaurant must have exactly one current version. If one had two,
+      each of its order lines would match twice, doubling its revenue and
+      its commission.

@@ -1,4 +1,3 @@
--- A discount can never exceed the line amount (row 12).
 SELECT
   order_id,
   line_no,
